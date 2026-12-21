@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.11.2'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.12.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -89,6 +89,7 @@
   }
   let scrollTimer;
   window.addEventListener('scroll', () => {
+    $('.top').classList.toggle('has-scrolled', window.scrollY > 80);
     if (!scrollRestored) return; // 還沒畫好前的假位置不要記
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(() => { try { sessionStorage.setItem(SCROLL_KEY, String(Math.round(window.scrollY))); } catch { /* 略過 */ } }, 150);
@@ -336,7 +337,29 @@
   }
 
   function render() {
-    applyConfig(); renderStatus(); renderTiles(); renderTodo(); renderCarts(); renderStale();
+    applyConfig(); renderStatus(); renderTiles(); renderTodo(); renderCarts(); renderStale(); renderSearch();
+  }
+
+  const searchKey = (value) => String(value ?? '').toUpperCase().replace(/[\s\-_.]/g, '');
+  function searchMatches(d, query) {
+    const q = searchKey(query);
+    if (!q) return false;
+    const slot = d.slot == null ? '' : String(d.slot).padStart(2, '0');
+    return [d.name, d.user, d.cartLabel, `${d.cartLabel || ''}${slot}`, `${d.cartLabel || ''}${d.slot ?? ''}`]
+      .some((value) => searchKey(value).includes(q));
+  }
+  function renderSearch() {
+    const input = $('#deviceSearch');
+    const box = $('#searchResults');
+    if (!input || !box || !data) return;
+    const query = input.value.trim();
+    $('#clearSearch').hidden = !query;
+    if (!query) { box.innerHTML = '<p class="search-empty">輸入名稱、車號或格號開始搜尋。</p>'; return; }
+    const matches = data.devices.filter((d) => searchMatches(d, query));
+    box.innerHTML = matches.length ? `<p class="search-count">找到 ${matches.length} 台</p><div class="search-list">${matches.map((d) => `
+      <button class="search-result" type="button" data-id="${esc(d.id)}">
+        <strong>${esc(where(d))}</strong><span>${esc(d.name)}${d.user ? `・${esc(d.user)}` : ''}</span><em>${d.battery == null ? '電量未知' : `${d.battery}%`}・${ago(d.reportedAt)}</em>
+      </button>`).join('')}</div>` : '<p class="search-empty">找不到符合的平板。</p>';
   }
 
   document.addEventListener('click', (e) => {
@@ -354,6 +377,8 @@
   $('#hideDone').checked = pref.hideDone;
   $('#showTeacher').addEventListener('change', (e) => { pref.showTeacher = e.target.checked; save(PREF_KEY, pref); renderTodo(); });
   $('#hideDone').addEventListener('change', (e) => { pref.hideDone = e.target.checked; save(PREF_KEY, pref); renderTodo(); });
+  $('#deviceSearch').addEventListener('input', renderSearch);
+  $('#clearSearch').addEventListener('click', () => { $('#deviceSearch').value = ''; renderSearch(); $('#deviceSearch').focus(); });
   $('#reload').addEventListener('click', () => { fetchData().then((ok) => toast(ok ? '已重新讀取資料' : '讀取失敗，請稍後再試')); });
   $('#copyList').addEventListener('click', async () => {
     const items = todoItems().filter((d) => !isDone(d));
