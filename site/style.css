@@ -32,10 +32,8 @@ button { font: inherit; cursor: pointer; }
 .top { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
 .top::before { content: ""; display: block; height: 4px; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
 .top-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; flex-wrap: wrap; }
-.top.has-scrolled .top-inner { padding-block: 6px; }
-.top.has-scrolled .brand img { width: 34px; height: 34px; }
-.top.has-scrolled .brand h1 { font-size: var(--fs-md); }
-.top.has-scrolled .brand p { display: none; }
+.top.has-scrolled { box-shadow: 0 3px 16px rgba(31, 95, 168, .14); }
+.top.has-scrolled .brand p { visibility: hidden; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand img { border-radius: 12px; box-shadow: var(--shadow); }
 .brand h1 { font-size: var(--fs-lg); }
@@ -339,7 +337,8 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
   .mission-board .todo-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); }
 }
 @media (max-width: 640px) {
-  .tiles { grid-template-columns: repeat(2, 1fr); }
+  .wrap { width: min(100% - 20px, 1680px); }
+  .tiles { grid-template-columns: 1fr; }
   .footer-points { grid-template-columns: 1fr; }
   .footer-bottom { flex-direction: column; text-align: center; }
   .source-credit { flex-direction: column; gap: 4px; }
@@ -351,7 +350,13 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
   .brand p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .search-box { width: 100%; }
   .search-box input { flex: 1; width: auto; }
-  .pixel-cart .slots { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 7px; padding: 11px; }
+  .search-panel .panel-head { align-items: stretch; }
+  .search-panel .panel-head > div:first-child { width: 100%; }
+  .panel-head { align-items: stretch; }
+  .panel-head .legend, .panel-head .status-explain { width: 100%; }
+  .pixel-cart .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .collapse-toggle { min-height: 40px; }
+  .pixel-cart .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; padding: 11px; }
 }
 @media (max-width: 480px) {
   .mission-board { padding: 13px; }
