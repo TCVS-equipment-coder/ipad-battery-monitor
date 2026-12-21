@@ -4,31 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>iPad 電量監控站｜石門國小資訊組</title>
-<meta name="description" content="石門國小全校 iPad 電量即時監控，馬上找出可能沒插好或壞掉的充電線。">
-<meta name="theme-color" content="#1f6f5c">
+<title>TCVS -iPad 電量監控站｜大甲高工設備組</title>
+<meta name="description" content="大甲高工全校 iPad 電量即時監控，協助找出可能沒充飽或需要檢查的平板。">
+<meta name="theme-color" content="#1f5fa8">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <!-- 社群分享卡片（LINE、Facebook）：圖片網址要寫完整網址；部署時會自動換成自己專案的網址 -->
-<link rel="canonical" href="https://cagoooo.github.io/ipad-battery-monitor/">
+<link rel="canonical" href="https://tcvs-equipment-coder.github.io/ipad-battery-monitor/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_TW">
-<meta property="og:site_name" content="iPad 電量監控站">
-<meta property="og:title" content="iPad 電量監控站｜石門國小資訊組">
-<meta property="og:description" content="每 30 分鐘自動從 Jamf 巡查全校 iPad 電量，找出半夜沒充飽、連續低電量，可能沒插好或壞掉的充電線。">
-<meta property="og:url" content="https://cagoooo.github.io/ipad-battery-monitor/">
+<meta property="og:site_name" content="TCVS -iPad 電量監控站">
+<meta property="og:title" content="TCVS -iPad 電量監控站｜大甲高工設備組">
+<meta property="og:description" content="每 30 分鐘自動從 Jamf 巡查大甲高工全校 iPad 電量，找出需要檢查的平板。">
+<meta property="og:url" content="https://tcvs-equipment-coder.github.io/ipad-battery-monitor/">
 <meta property="og:image" content="https://cagoooo.github.io/ipad-battery-monitor/og.png?v=1.3.0">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="iPad 電量監控站：充電車格子圖標出要檢查的平板">
+<meta property="og:image:alt" content="TCVS -iPad 電量監控站：大甲高工充電車格子圖">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="iPad 電量監控站｜石門國小資訊組">
-<meta name="twitter:description" content="每 30 分鐘自動從 Jamf 巡查全校 iPad 電量，找出可能沒插好或壞掉的充電線。">
+<meta name="twitter:title" content="TCVS -iPad 電量監控站｜大甲高工設備組">
+<meta name="twitter:description" content="每 30 分鐘自動從 Jamf 巡查大甲高工全校 iPad 電量。">
 <meta name="twitter:image" content="https://cagoooo.github.io/ipad-battery-monitor/og.png?v=1.3.0">
-<link rel="stylesheet" href="style.css?v=1.12.1">
+<link rel="stylesheet" href="style.css?v=1.12.2">
 </head>
 <body>
 <header class="top">
@@ -36,7 +36,7 @@
     <div class="brand">
       <img src="icon.svg" alt="" width="44" height="44">
       <div>
-        <h1>iPad 電量監控站</h1>
+        <h1>TCVS -iPad 電量監控站</h1>
         <p><span data-school="shortName">石門國小</span><span data-school="team">資訊組</span>・自動從 Jamf 抓取全校平板電量</p>
       </div>
     </div>
@@ -51,7 +51,7 @@
 <main class="wrap">
   <section class="tiles" id="tiles" aria-label="總覽"></section>
 
-  <section class="panel search-panel collapsible" aria-labelledby="searchTitle">
+  <section class="panel search-panel" aria-labelledby="searchTitle">
     <div class="panel-head">
       <div>
         <h2 id="searchTitle">🔎 搜尋平板</h2>
@@ -87,7 +87,6 @@
     <div class="panel-head">
       <div>
         <h2>🛒 充電車總覽</h2>
-        <p class="hint">每張卡片是一台平板，色條長度代表回報電量；卡片顏色與文字標示狀態。角標「夜」代表半夜沒充飽、「續」代表連續低電量。資料過期或未知時優先顯示灰色（超過 1 個月轉橘色、超過 2 個月轉紅色），其餘先顯示較急的電量狀態。需要留意的格子下方有「🔧Jamf」可直接排查。點一下查看詳情。</p>
       </div>
       <div class="legend">
         <span><i class="c-ok"></i>正常</span>
@@ -152,7 +151,7 @@
   <div class="wrap footer-inner">
     <div class="footer-brand">
       <img src="icon.svg" alt="" width="48" height="48">
-      <div><strong>iPad 電量監控站</strong><span>早一步發現沒充到電的平板，學生上課不用等。</span></div>
+      <div><strong>TCVS -iPad 電量監控站</strong><span>早一步發現沒充到電的平板，學生上課不用等。</span></div>
     </div>
     <ul class="footer-points">
       <li><span class="fp-icon">⏱️</span><div><strong>自動更新</strong><small>每 30 分鐘從 Jamf 抓一次</small></div></li>
@@ -161,7 +160,7 @@
     </ul>
   </div>
   <div class="wrap footer-bottom">
-    <p class="version-tag">v1.12.1</p>
+    <p class="version-tag">v1.12.2</p>
   </div>
   <div class="wrap source-credit">
     <span>資訊來源：石門國小資訊組・<a href="https://cagoooo.github.io/Akai/" target="_blank" rel="noopener noreferrer">阿凱老師</a></span>
@@ -176,6 +175,6 @@
   <button type="button" class="btn-update" id="updateNow">立即更新</button>
   <button type="button" class="btn-later" id="updateLater" aria-label="稍後再說">稍後</button>
 </div>
-<script src="app.js?v=1.12.1"></script>
+<script src="app.js?v=1.12.2"></script>
 </body>
 </html>
