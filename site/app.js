@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.12.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.12.1'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -155,7 +155,12 @@
       { n: s.stale, l: `${staleDays()} 天以上沒回報電量`, sub: `失聯 ${data.devices.filter(isOffline).length} 台・有連線 ${s.stale - data.devices.filter(isOffline).length} 台`, c: 'var(--stale)', go: '#staleList' },
     ];
     $('#tiles').innerHTML = tiles.map((t, i) => `<button class="tile" data-go="${t.go}" style="--c:${t.c}"><div class="num">${t.n}</div><div class="lbl">${t.l}</div><small>${t.sub}</small></button>`).join('');
-    $('#tiles').querySelectorAll('.tile').forEach((b) => b.addEventListener('click', () => document.querySelector(b.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' })));
+    $('#tiles').querySelectorAll('.tile').forEach((b) => b.addEventListener('click', () => {
+      const target = document.querySelector(b.dataset.go);
+      openTarget(target);
+      history.pushState({ dashboardTarget: b.dataset.go }, '', b.dataset.go);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
   }
 
   const staleDays = () => Math.round(data.thresholds.staleHours / 24);
@@ -358,8 +363,35 @@
     const matches = data.devices.filter((d) => searchMatches(d, query));
     box.innerHTML = matches.length ? `<p class="search-count">找到 ${matches.length} 台</p><div class="search-list">${matches.map((d) => `
       <button class="search-result" type="button" data-id="${esc(d.id)}">
-        <strong>${esc(where(d))}</strong><span>${esc(d.name)}${d.user ? `・${esc(d.user)}` : ''}</span><em>${d.battery == null ? '電量未知' : `${d.battery}%`}・${ago(d.reportedAt)}</em>
+        <span class="search-battery">${batt(d)}</span><strong>${esc(where(d))}</strong><span>${esc(d.name)}${d.user ? `・${esc(d.user)}` : ''}</span><em>${d.battery == null ? '電量未知' : `${d.battery}%`}・${ago(d.reportedAt)}</em>
       </button>`).join('')}</div>` : '<p class="search-empty">找不到符合的平板。</p>';
+  }
+
+  function setPanelOpen(panel, open) {
+    if (!panel) return;
+    panel.classList.toggle('is-collapsed', !open);
+    const button = panel.querySelector('.collapse-toggle');
+    if (button) {
+      button.textContent = open ? '收起' : '展開';
+      button.setAttribute('aria-expanded', String(open));
+    }
+  }
+  function setupCollapsibles() {
+    document.querySelectorAll('main > .panel.collapsible').forEach((panel) => {
+      const head = panel.querySelector('.panel-head');
+      const title = head?.querySelector('h2') || panel.querySelector('h2');
+      if (!title || panel.querySelector('.collapse-toggle')) return;
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'collapse-toggle';
+      button.setAttribute('aria-expanded', 'false'); button.textContent = '展開';
+      (head || title).append(button);
+      button.addEventListener('click', () => setPanelOpen(panel, panel.classList.contains('is-collapsed')));
+      setPanelOpen(panel, false);
+    });
+  }
+  function openTarget(target) {
+    const panel = target?.closest('.collapsible');
+    if (panel) setPanelOpen(panel, true);
   }
 
   document.addEventListener('click', (e) => {
@@ -379,6 +411,8 @@
   $('#hideDone').addEventListener('change', (e) => { pref.hideDone = e.target.checked; save(PREF_KEY, pref); renderTodo(); });
   $('#deviceSearch').addEventListener('input', renderSearch);
   $('#clearSearch').addEventListener('click', () => { $('#deviceSearch').value = ''; renderSearch(); $('#deviceSearch').focus(); });
+  setupCollapsibles();
+  window.addEventListener('popstate', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
   $('#reload').addEventListener('click', () => { fetchData().then((ok) => toast(ok ? '已重新讀取資料' : '讀取失敗，請稍後再試')); });
   $('#copyList').addEventListener('click', async () => {
     const items = todoItems().filter((d) => !isDone(d));
