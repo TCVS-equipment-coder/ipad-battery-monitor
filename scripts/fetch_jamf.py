@@ -140,6 +140,40 @@ def iso(t):
     return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ") if t else None
 
 
+def first_value(*values):
+    for value in values:
+        if value not in (None, ""):
+            return value
+    return None
+
+
+def megabytes(value):
+    """把 Jamf 可能回傳的容量值統一成 MB；讀不到就回傳 None。"""
+    if isinstance(value, dict):
+        value = first_value(value.get("value"), value.get("amount"), value.get("megabytes"), value.get("mb"))
+    if value in (None, ""):
+        return None
+    if isinstance(value, str):
+        m = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*(TB|GB|MB|KB|B)?", value, re.I)
+        if not m:
+            return None
+        value, unit = float(m.group(1)), (m.group(2) or "MB").upper()
+        return round(value * {"TB": 1024 * 1024, "GB": 1024, "MB": 1, "KB": 1 / 1024, "B": 1 / (1024 * 1024)}[unit])
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    # 大於 1 TiB 的數字通常是 bytes，否則依 Jamf 常見回傳視為 MB。
+    return round(value / (1024 * 1024)) if value > 1024 * 1024 else round(value)
+
+
+def device_storage(g, h):
+    total = megabytes(first_value(h.get("capacity"), h.get("totalCapacity"), g.get("capacity"), g.get("totalCapacity")))
+    available = megabytes(first_value(h.get("availableCapacity"), h.get("available_capacity"), g.get("availableCapacity"), g.get("available_capacity")))
+    used = max(total - available, 0) if total is not None and available is not None else None
+    return {"totalMb": total, "availableMb": available, "usedMb": used}
+
+
 def classify(username: str, name: str):
     for key in (username, name):
         key = (key or "").upper()
@@ -210,6 +244,8 @@ def build(devs, prev, now):
         bat = h.get("batteryLevel")
         rep = parse_time(g.get("lastInventoryUpdateDate"))
         contact = parse_time(g.get("lastContactDate"))
+        storage = device_storage(g, h)
+        os_version = first_value(g.get("osVersion"), g.get("os_version"), h.get("osVersion"), h.get("os_version"))
 
         hist = [list(p) for p in prev_by_id.get(did, {}).get("history", [])]
         if rep and bat is not None and all(p[0] != iso(rep) for p in hist):
@@ -253,6 +289,7 @@ def build(devs, prev, now):
         out.append({
             "id": did, "name": name, "user": user, "cart": cart, "cartLabel": cart_label,
             "kind": kind, "slot": slot, "model": h.get("model") or "", "battery": bat,
+            "osVersion": os_version, "storage": storage,
             "reportedAt": iso(rep), "contactAt": iso(contact), "trend": trend,
             "flags": flags, "nightOf": night_of, "history": hist,
         })
@@ -389,6 +426,7 @@ def main():
         "carts": [label for _, label, _ in CARTS] + [OTHER],
         # 詳情窗「到 Jamf 排查」按鈕用：只放主機網址（登入仍需網管自己輸入帳密），不放任何帳密
         "jamfUrl": (CFG.get("jamfConsoleUrl") or os.environ.get("JAMF_URL") or "").rstrip("/"),
+        "refreshUrl": CFG.get("refreshUrl", ""),
         "summary": summarize(devices),
         "devices": devices,
         "alerted": notify(devices, prev, now),
