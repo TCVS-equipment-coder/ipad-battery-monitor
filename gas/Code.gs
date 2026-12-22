@@ -6,7 +6,7 @@
  * GitHub 金鑰存在「指令碼屬性」GITHUB_TOKEN，不寫在程式碼裡。
  * 這把金鑰只有「啟動這個專案自動流程」的權限。
  */
-var REPO = 'cagoooo/ipad-battery-monitor';  // 別校請改成「你的 GitHub 帳號/專案名稱」
+var REPO = 'TCVS-equipment-coder/ipad-battery-monitor';
 var WORKFLOW = 'monitor.yml';
 var EVERY_MINUTES = 30;
 var TRIGGER_TAG = 'every-' + EVERY_MINUTES + 'm';  // 觸發器的頻率改了，這個標記就會不同
@@ -33,6 +33,29 @@ function tick() {
     throw new Error('啟動失敗 HTTP ' + code + '：' + res.getContentText().slice(0, 200));
   }
   console.log('已請 GitHub 更新電量');
+}
+
+/**
+ * 網站「重新整理」按鈕使用的 Web App 入口。
+ * 部署時建議限制為學校 Google Workspace 使用者；GitHub Token 只留在指令碼屬性。
+ * 即使重複點擊，也限制每 60 秒最多觸發一次。
+ */
+function doGet() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var now = Date.now();
+    var last = Number(props.getProperty('LAST_WEB_REFRESH') || 0);
+    if (now - last < 60000) {
+      return ContentService.createTextOutput('最近已要求更新，請稍候約 1 分鐘。');
+    }
+    tick();
+    props.setProperty('LAST_WEB_REFRESH', String(now));
+    return ContentService.createTextOutput('已要求 GitHub Actions 立即更新。約 1 分鐘後重新整理監控站。');
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /**
