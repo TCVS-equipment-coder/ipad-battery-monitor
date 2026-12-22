@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.12.2'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.13.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -56,6 +56,21 @@
   // 待檢查卡片：電量還夠、只是半夜沒充飽的，改用紫色（跟「半夜沒充飽」標籤同色），避免綠色被誤會成沒問題
   const todoColor = (d) => (color(d) === 'var(--ok)' && d.flags.includes('night') ? 'var(--night)' : color(d));
   const batt = (d, c = color(d)) => `<span class="batt" style="--c:${c};--p:${d.battery ?? 0}"><span>${d.battery ?? '?'}%</span></span>`;
+  const fmtMb = (mb) => {
+    if (mb == null) return '—';
+    return mb >= 1024 ? `${(mb / 1024).toFixed(mb >= 10240 ? 0 : 1)} GB` : `${mb} MB`;
+  };
+  const storageText = (d) => {
+    const s = d.storage || {};
+    if (s.totalMb == null) return '容量資料未回報';
+    return `總容量 ${fmtMb(s.totalMb)}・已使用 ${fmtMb(s.usedMb)}・可用 ${fmtMb(s.availableMb)}`;
+  };
+  const storageHtml = (d) => {
+    const s = d.storage || {};
+    if (s.totalMb == null) return '<span>容量資料未回報</span>';
+    const percent = s.usedMb == null || !s.totalMb ? 0 : Math.max(0, Math.min(100, Math.round(s.usedMb * 100 / s.totalMb)));
+    return `<div class="storage-summary"><div class="storage-bar" role="img" aria-label="已使用 ${percent}%"><span style="width:${percent}%"></span></div><span>${esc(storageText(d))}</span></div>`;
+  };
   // 失聯＝連 Jamf 都超過門檻沒聯絡；其餘「過期」的平板有連線，只是電量清單沒交回來
   const isOffline = (d) => d.flags.includes('stale') && (!d.contactAt || Date.parse(data.generatedAt) - Date.parse(d.contactAt) > data.thresholds.staleHours * 3600e3);
   // 淡色提醒：還沒到失聯／沒回報，但已經好幾天沒回報電量（週末、連假後常見），格子只加淺色小標，不嚇人
@@ -329,6 +344,8 @@
       <div class="tags" style="margin-top:6px">${tags(d) || (d.battery == null ? '<span class="tag" style="--t:var(--stale)">電量未知</span>' : '<span class="tag" style="--t:var(--ok)">正常</span>')}</div>
       <dl>
         <dt>目前電量</dt><dd>${batt(d)}</dd>
+        <dt>OS 版本</dt><dd>${esc(d.osVersion || '—')}</dd>
+        <dt>儲存空間</dt><dd>${storageHtml(d)}</dd>
         <dt>裝置名稱</dt><dd>${esc(d.name)}</dd>
         <dt>Jamf 使用者</dt><dd>${esc(d.user || '—')}</dd>
         <dt>機型</dt><dd>${esc(d.model)}</dd>
@@ -413,7 +430,16 @@
   $('#clearSearch').addEventListener('click', () => { $('#deviceSearch').value = ''; renderSearch(); $('#deviceSearch').focus(); });
   setupCollapsibles();
   window.addEventListener('popstate', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-  $('#reload').addEventListener('click', () => { fetchData().then((ok) => toast(ok ? '已重新讀取資料' : '讀取失敗，請稍後再試')); });
+  $('#reload').addEventListener('click', () => {
+    const url = String(data?.refreshUrl || '').trim();
+    if (!url) {
+      fetchData().then((ok) => toast(ok ? '已重新讀取目前資料' : '讀取失敗，請稍後再試'));
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+    toast('已要求立即更新；約 1 分鐘後自動重新讀取');
+    setTimeout(fetchData, 60 * 1000);
+  });
   $('#copyList').addEventListener('click', async () => {
     const items = todoItems().filter((d) => !isDone(d));
     const text = items.length ? [`iPad 電量待檢查（${when(data.generatedAt)}）`, ...items.map((d) => `・${where(d)}：${d.battery}%（${d.flags.filter((f) => FLAG[f]).map((f) => flagText(d, f)).join('、')}）`)].join('\n') : '目前沒有需要檢查的平板';
