@@ -10,6 +10,7 @@ var REPO = 'TCVS-equipment-coder/ipad-battery-monitor';
 var WORKFLOW = 'monitor.yml';
 var EVERY_MINUTES = 30;
 var TRIGGER_TAG = 'every-' + EVERY_MINUTES + 'm';  // 觸發器的頻率改了，這個標記就會不同
+var ALLOWED_DOMAIN = 'tcvs.in';
 
 /** 由觸發器呼叫：請 GitHub 跑一次監控流程 */
 function tick() {
@@ -41,6 +42,10 @@ function tick() {
  * 即使重複點擊，也限制每 60 秒最多觸發一次。
  */
 function doGet() {
+  var email = String(Session.getActiveUser().getEmail() || '').toLowerCase();
+  if (!email || !email.endsWith('@' + ALLOWED_DOMAIN)) {
+    return ContentService.createTextOutput('僅限 tcvs.in 學校帳號使用。');
+  }
   var lock = LockService.getScriptLock();
   lock.waitLock(5000);
   try {
