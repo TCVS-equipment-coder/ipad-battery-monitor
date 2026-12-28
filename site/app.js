@@ -6,7 +6,7 @@
   const REFRESH_MS = 5 * 60 * 1000;
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
-  const APP_VERSION = '1.13.1'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const APP_VERSION = '1.14.0'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -155,23 +155,25 @@
   function todoItems() {
     return data.devices
       .filter((d) => (d.kind === 'student' || (pref.showTeacher && d.kind === 'teacher')))
-      .filter((d) => !d.flags.includes('stale') && d.flags.some((f) => PROBLEM.includes(f)))
+      .filter((d) => !d.flags.includes('stale') && d.battery != null && d.battery < 35)
       .sort((a, b) => (isDone(a) - isDone(b)) || (cartRank(a) - cartRank(b)) || ((a.slot ?? 999) - (b.slot ?? 999)) || a.name.localeCompare(b.name));
   }
 
   function renderTiles() {
     const s = data.summary, th = data.thresholds;
     const lowAll = data.devices.filter((d) => d.battery != null && d.battery < data.thresholds.low && !d.flags.includes('stale')).length;
+    const low35 = data.devices.filter((d) => d.kind === 'student' && !d.flags.includes('stale') && d.battery != null && d.battery < 35).length;
+    const todoCount = todoItems().length;
+    const offline = data.devices.filter(isOffline).length;
     const tiles = [
-      { n: s.needCheck, l: '學生機要檢查', sub: '充電車上電量有狀況', c: 'var(--brand)', go: '#todo' },
-      { n: data.devices.filter((d) => d.kind === 'student' && d.flags.includes('critical') && !d.flags.includes('stale')).length, l: `學生機低於 ${th.critical}%`, sub: '最優先處理', c: 'var(--crit)', go: '#todo' },
-      { n: data.devices.filter((d) => d.flags.includes('night')).length, l: '半夜沒充飽', sub: `${nightRange()} 回報不到 ${th.nightFull}%`, c: 'var(--night)', go: '#todo' },
-      { n: lowAll, l: `全校低於 ${th.low}%`, sub: `含老師機・共 ${s.total} 台`, c: 'var(--low)', go: '#carts' },
-      { n: s.stale, l: `${staleDays()} 天以上沒回報電量`, sub: `失聯 ${data.devices.filter(isOffline).length} 台・有連線 ${s.stale - data.devices.filter(isOffline).length} 台`, c: 'var(--stale)', go: '#staleList' },
+      { n: low35, l: '電量低於 35%', sub: '學生機優先檢查', c: 'var(--low)', go: '#todo' },
+      { n: '—', l: 'App 查詢（校內登入）', sub: 'App 清單不公開顯示', c: 'var(--brand)', go: '' },
+      { n: offline, l: '失聯的平板', sub: '超過門檻沒有與 Jamf 聯絡', c: 'var(--stale)', go: '#staleList' },
+      { n: todoCount, l: '今天要去檢查的平板', sub: '目前電量低於 35%', c: 'var(--brand)', go: '#todo' },
     ];
     $('#tiles').innerHTML = tiles.map((t, i) => `<button class="tile" data-go="${t.go}" style="--c:${t.c}"><div class="num">${t.n}</div><div class="lbl">${t.l}</div><small>${t.sub}</small></button>`).join('');
     $('#tiles').querySelectorAll('.tile').forEach((b) => b.addEventListener('click', () => {
-      const target = document.querySelector(b.dataset.go);
+      const target = b.dataset.go ? document.querySelector(b.dataset.go) : null;
       openTarget(target);
       history.pushState({ dashboardTarget: b.dataset.go }, '', b.dataset.go);
       target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -430,16 +432,6 @@
   $('#clearSearch').addEventListener('click', () => { $('#deviceSearch').value = ''; renderSearch(); $('#deviceSearch').focus(); });
   setupCollapsibles();
   window.addEventListener('popstate', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-  $('#reload').addEventListener('click', () => {
-    const url = String(data?.refreshUrl || '').trim();
-    if (!url) {
-      fetchData().then((ok) => toast(ok ? '已重新讀取目前資料' : '讀取失敗，請稍後再試'));
-      return;
-    }
-    window.open(url, '_blank', 'noopener,noreferrer');
-    toast('已要求立即更新；約 1 分鐘後自動重新讀取');
-    setTimeout(fetchData, 60 * 1000);
-  });
   $('#copyList').addEventListener('click', async () => {
     const items = todoItems().filter((d) => !isDone(d));
     const text = items.length ? [`iPad 電量待檢查（${when(data.generatedAt)}）`, ...items.map((d) => `・${where(d)}：${d.battery}%（${d.flags.filter((f) => FLAG[f]).map((f) => flagText(d, f)).join('、')}）`)].join('\n') : '目前沒有需要檢查的平板';
