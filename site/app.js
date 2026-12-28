@@ -167,12 +167,18 @@
     const offline = data.devices.filter(isOffline).length;
     const tiles = [
       { n: low35, l: '電量低於 35%', sub: '學生機優先檢查', c: 'var(--low)', go: '#todo' },
-      { n: '—', l: 'App 查詢（校內登入）', sub: 'App 清單不公開顯示', c: 'var(--brand)', go: '' },
+      { n: '↗', l: 'App 查詢（校內登入）', sub: '僅 equipment@tcvs.in 可查看', c: 'var(--brand)', apps: true },
       { n: offline, l: '失聯的平板', sub: '超過門檻沒有與 Jamf 聯絡', c: 'var(--stale)', go: '#staleList' },
       { n: todoCount, l: '今天要去檢查的平板', sub: '目前電量低於 35%', c: 'var(--brand)', go: '#todo' },
     ];
-    $('#tiles').innerHTML = tiles.map((t, i) => `<button class="tile" data-go="${t.go}" style="--c:${t.c}"><div class="num">${t.n}</div><div class="lbl">${t.l}</div><small>${t.sub}</small></button>`).join('');
+    $('#tiles').innerHTML = tiles.map((t) => `<button class="tile" data-go="${t.go || ''}" data-apps="${t.apps ? 'true' : 'false'}" style="--c:${t.c}"><div class="num">${t.n}</div><div class="lbl">${t.l}</div><small>${t.sub}</small></button>`).join('');
     $('#tiles').querySelectorAll('.tile').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.apps === 'true') {
+        const url = String(data?.refreshUrl || '').trim();
+        if (url) window.open(`${url}?page=apps`, '_blank', 'noopener,noreferrer');
+        else toast('App 查詢頁尚未設定');
+        return;
+      }
       const target = b.dataset.go ? document.querySelector(b.dataset.go) : null;
       openTarget(target);
       history.pushState({ dashboardTarget: b.dataset.go }, '', b.dataset.go);
