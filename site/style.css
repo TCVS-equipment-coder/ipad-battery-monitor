@@ -186,7 +186,7 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 }
 /* 桌面充電車有兩欄以上時，老師機橫跨兩欄，減少需要捲動的格數。 */
 @media (min-width: 900px) {
-  .carts > .teacher-cart { grid-column: span 2; }
+  .carts > .teacher-cart { grid-column: auto; }
 }
 .pixel-cart-head {
   align-items: end; gap: 8px; margin: 0; padding: 12px 14px;
@@ -439,3 +439,5 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 }
 
 .search-storage { grid-column: 2; color: var(--muted); font-size: 12px; }
+.search-storage .storage-summary { margin-top: 4px; font-size: 12px; font-weight: 600; }
+.search-storage .storage-bar { min-width: 150px; height: 9px; }
