@@ -388,7 +388,7 @@
     const matches = data.devices.filter((d) => searchMatches(d, query));
     box.innerHTML = matches.length ? `<p class="search-count">找到 ${matches.length} 台</p><div class="search-list">${matches.map((d) => `
       <button class="search-result" type="button" data-id="${esc(d.id)}">
-        <span class="search-battery">${batt(d)}</span><strong>${esc(where(d))}</strong><span>${esc(d.name)}${d.user ? `・${esc(d.user)}` : ''}</span><em>${d.battery == null ? '電量未知' : `${d.battery}%`}・${ago(d.reportedAt)}</em><small class="search-storage">💾 ${esc(storageText(d))}</small>
+        <span class="search-battery">${batt(d)}</span><strong>${esc(where(d))}</strong><span>${esc(d.name)}${d.user ? `・${esc(d.user)}` : ''}</span><em>${d.battery == null ? '電量未知' : `${d.battery}%`}・${ago(d.reportedAt)}</em><small class="search-storage">${storageHtml(d)}</small>
       </button>`).join('')}</div>` : '<p class="search-empty">找不到符合的平板。</p>';
   }
 
@@ -590,5 +590,6 @@
   setInterval(() => data && renderStatus(), 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { fetchData(); checkVersion(); } });
 })();
+
 
 
