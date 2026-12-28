@@ -197,7 +197,7 @@ main { padding: clamp(16px, 2vw, 28px) 0 40px; display: grid; gap: clamp(16px, 2
 .pixel-cart-head .sum { color: #eef3df; font-size: 13px; }
 .pixel-cart-head .sum b { color: #ffe18e; }
 .pixel-cart .slots {
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  grid-template-columns: repeat(16, minmax(0, 1fr));
   gap: 8px; padding: 14px; background-image: radial-gradient(#bccdb8 1px, transparent 1px); background-size: 10px 10px;
 }
 .pixel-cart .slot {
