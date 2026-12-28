@@ -126,7 +126,8 @@ class Jamf:
                     try:
                         detail = self.get(f"/api/v2/mobile-devices/detail/{did}?section=GENERAL&section=HARDWARE&section=USER_AND_LOCATION")
                         if isinstance(detail, dict):
-                            item = {**item, **detail}
+                            nested = detail.get("mobileDevice") if isinstance(detail.get("mobileDevice"), dict) else {}
+                            item = {**item, **detail, **nested}
                     except urllib.error.HTTPError:
                         # 清單資料仍可使用；若詳細端點不支援，保留原摘要資料。
                         pass
