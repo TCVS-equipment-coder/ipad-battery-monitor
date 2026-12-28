@@ -31,7 +31,6 @@ HISTORY_MAX = 240          # 每台紀錄的保險上限
 HISTORY_FULL_HOURS = 48    # 最近這段時間的紀錄全部保留（判斷規則只看這段）
 HISTORY_BUCKET_HOURS = 3   # 更舊的紀錄每幾小時留一筆
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STORAGE_DEBUG_LOGGED = False
 
 
 def load_config(path=None):
@@ -180,7 +179,6 @@ def megabytes(value):
 
 
 def device_storage(g, h):
-    global STORAGE_DEBUG_LOGGED
     values = {}
     def collect(obj):
         if isinstance(obj, list):
@@ -196,11 +194,8 @@ def device_storage(g, h):
             if isinstance(value, (dict, list)):
                 collect(value)
     collect(g); collect(h)
-    if not STORAGE_DEBUG_LOGGED:
-        STORAGE_DEBUG_LOGGED = True
-        log("容量診斷欄位名稱（不含資料值）：", sorted(values.keys()))
-    total_raw = first_value(values.get("totalcapacity"), values.get("storagecapacity"), values.get("totalstorage"), values.get("capacity"), values.get("storagesize"))
-    available_raw = first_value(values.get("availablecapacity"), values.get("availablecapacitymb"), values.get("storageavailable"), values.get("availablestorage"), values.get("freespace"), values.get("available"))
+    total_raw = first_value(values.get("totalcapacity"), values.get("capacitymb"), values.get("storagecapacity"), values.get("totalstorage"), values.get("capacity"), values.get("storagesize"))
+    available_raw = first_value(values.get("availablecapacity"), values.get("availablecapacitymb"), values.get("availablespacemb"), values.get("storageavailable"), values.get("availablestorage"), values.get("freespace"), values.get("available"))
     if total_raw is None:
         total_raw = next((v for k, v in values.items() if ("storage" in k or "space" in k) and any(x in k for x in ("total", "size", "capacity")) and not any(x in k for x in ("available", "free", "used"))), None)
     if available_raw is None:
