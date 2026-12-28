@@ -168,8 +168,29 @@ def megabytes(value):
 
 
 def device_storage(g, h):
-    total = megabytes(first_value(h.get("capacity"), h.get("totalCapacity"), g.get("capacity"), g.get("totalCapacity")))
-    available = megabytes(first_value(h.get("availableCapacity"), h.get("available_capacity"), g.get("availableCapacity"), g.get("available_capacity")))
+    values = {}
+    def collect(obj):
+        if isinstance(obj, list):
+            for item in obj:
+                collect(item)
+            return
+        if not isinstance(obj, dict):
+            return
+        for key, value in obj.items():
+            normalized = re.sub(r"[^a-z]", "", str(key).lower())
+            if "battery" not in normalized and any(word in normalized for word in ("capacity", "storage", "space")):
+                values[normalized] = value
+            if isinstance(value, (dict, list)):
+                collect(value)
+    collect(g); collect(h)
+    total_raw = first_value(values.get("totalcapacity"), values.get("storagecapacity"), values.get("totalstorage"), values.get("capacity"), values.get("storagesize"))
+    available_raw = first_value(values.get("availablecapacity"), values.get("availablecapacitymb"), values.get("storageavailable"), values.get("availablestorage"), values.get("freespace"), values.get("available"))
+    if total_raw is None:
+        total_raw = next((v for k, v in values.items() if ("storage" in k or "space" in k) and any(x in k for x in ("total", "size", "capacity")) and not any(x in k for x in ("available", "free", "used"))), None)
+    if available_raw is None:
+        available_raw = next((v for k, v in values.items() if any(x in k for x in ("available", "free")) and any(x in k for x in ("storage", "space", "capacity"))), None)
+    total = megabytes(total_raw)
+    available = megabytes(available_raw)
     used = max(total - available, 0) if total is not None and available is not None else None
     return {"totalMb": total, "availableMb": available, "usedMb": used}
 
