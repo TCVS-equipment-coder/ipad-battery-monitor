@@ -120,7 +120,17 @@ class Jamf:
         while True:
             d = self.get(f"/api/v2/mobile-devices/detail?section=GENERAL&section=HARDWARE"
                          f"&section=USER_AND_LOCATION&page={page}&page-size=200&sort=displayName%3Aasc")
-            out += d["results"]
+            for item in d["results"]:
+                did = item.get("mobileDeviceId")
+                if did:
+                    try:
+                        detail = self.get(f"/api/v2/mobile-devices/detail/{did}?section=GENERAL&section=HARDWARE&section=USER_AND_LOCATION")
+                        if isinstance(detail, dict):
+                            item = {**item, **detail}
+                    except urllib.error.HTTPError:
+                        # 清單資料仍可使用；若詳細端點不支援，保留原摘要資料。
+                        pass
+                out.append(item)
             if len(out) >= d["totalCount"] or not d["results"]:
                 return out
             page += 1
